@@ -1,10 +1,17 @@
+require('dotenv').config();
+
 const express = require('express');
 const app = express();
+
+// Body parsing middleware
 app.use(express.json()); // Parse JSON bodies
 
 let todos = [
   { id: 1, task: 'Learn Node.js', completed: false },
   { id: 2, task: 'Build CRUD API', completed: false },
+  { id: 3, task: 'Week Three Assignment', completed: false},
+  { id: 4, task: 'Learn Basic JavaScript syntax', completed: true},
+  { id: 5, task: 'Engage In Mental Exercises', completed: true},
 ];
 
 // GET All – Read
@@ -14,7 +21,16 @@ app.get('/todos', (req, res) => {
 
 // POST New – Create
 app.post('/todos', (req, res) => {
-  const newTodo = { id: todos.length + 1, ...req.body }; // Auto-ID
+  if (!req.body.task) {
+    return res.status(400).json({ error: 'Task* field is required!' });
+  }
+
+  const newTodo = { 
+      id: todos.length + 1, 
+      task: req.body.task,
+      completed: false 
+  };
+
   todos.push(newTodo);
   res.status(201).json(newTodo); // Echo back
 });
@@ -25,6 +41,20 @@ app.patch('/todos/:id', (req, res) => {
   if (!todo) return res.status(404).json({ message: 'Todo not found' });
   Object.assign(todo, req.body); // Merge: e.g., {completed: true}
   res.status(200).json(todo);
+});
+
+// Array Bonus
+app.get('/todos/active', (req, res) => {
+  const activeTodos = todos.filter(todo => !todo.completed);
+  res.json(activeTodos);
+});
+
+// Single Read Todos/id
+app.get('/todos/:id', (req, res) => {
+  const todoId = parseInt(req.params.id);
+  const todo = todos.find(t => t.id === todoId);
+  if (!todo) return res.status(404).send('Requested Todo not found');
+  res.json(todo);
 });
 
 // DELETE Remove
@@ -46,5 +76,8 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error!' });
 });
 
-const PORT = 3002;
-app.listen(PORT, () => console.log(`Server on port ${PORT}`));
+const PORT = process.env.PORT || 3002;
+
+app.listen(PORT, () => {
+    console.log(`App is listening on Port ${PORT}`);
+});
